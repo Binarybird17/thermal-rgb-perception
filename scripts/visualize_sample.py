@@ -19,16 +19,17 @@ def visual():
         img1=cv.imread(str(random_img_1))
         img2=cv.imread(str(random_img_2))
         if img1 is not None and img2 is not None:
+            h,w=img1.shape[:2]
             re_img1=cv.resize(img1,(640,480))
             re_img2=cv.resize(img2,(640,480))   
             cv.imshow("RGB image", re_img1)
             cv.imshow("thermal image", re_img2)
             cv.waitKey(0)
             cv.destroyAllWindows()
-            XML_Parsing(anno_path)
+            XML_Parsing(anno_path,h,w,re_img1,re_img2)
     else :
         print("No images found.")
-def XML_Parsing(anno_path):
+def XML_Parsing(anno_path,h,w,re_img1,re_img2):
     tree=ET.parse(anno_path)
     root=tree.getroot()
     objects=root.findall("object")
@@ -44,8 +45,6 @@ def XML_Parsing(anno_path):
         ymax_text=bbx.findtext("ymax")
         if any(value is None for value in (xmin_text, xmax_text, ymin_text, ymax_text)):
             continue
-        # The guard above confirms all values exist; bind non-optional values
-        # so static type checkers can verify the conversions.
         assert xmin_text is not None
         assert xmax_text is not None
         assert ymin_text is not None
@@ -55,14 +54,22 @@ def XML_Parsing(anno_path):
         ymin=int(ymin_text)
         ymax=int(ymax_text)
         print(name,xmin,xmax,ymin,ymax)
+        bounding_box(xmin,ymin,xmax,ymax,h,w,re_img1,re_img2)
+
+def bounding_box(xmin,ymin,xmax,ymax,h,w,re_img1,re_img2):
+    Sx=640/h
+    Sy=480/w
+    xmin=xmin*Sx
+    xmax=xmax*Sx
+    ymin=ymin*Sy
+    ymax=ymax*Sy
+    tl=(xmin,ymax)
+    br=(xmax,ymin)
+    color=(0,255,0)
+    cv.rectangle(re_img1,tl,br,color)
+    cv.imshow("bounding box",re_img1)
+    cv.waitKey(0)
+    cv.destroyAllWindows()
 
 visual()
 
-"""
-1. Get all <object> elements using root.findall("object").
-2. Iterate through the objects.
-3. Extract the object's name.
-4. Find its <bndbox> element.
-5. Extract xmin, ymin, xmax, ymax.
-6. Convert the coordinates from strings to integers.
-7. Print the results."""
