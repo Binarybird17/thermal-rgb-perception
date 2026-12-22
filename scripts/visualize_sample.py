@@ -1,18 +1,21 @@
 import cv2 as cv
 from pathlib import Path
 import random as rnd
-import os
+import xml.etree.ElementTree as ET
 
 def visual():
     PROJECT_ROOT=Path(__file__).resolve().parents[1]
     DATASET=PROJECT_ROOT/"data"/"LLVIP"
     path_rgb=DATASET/"visible"/"train"
     path_infra=DATASET/"infrared"/"train"
+    path_anno=DATASET/"Annotations"
     image_path_1=[p for p in path_rgb.glob("*.jpg")]
+
     if image_path_1:
         random_img_1=rnd.choice(image_path_1)
         filename=random_img_1.name
         random_img_2= path_infra/filename
+        anno_path=path_anno/f"{random_img_1.stem}.xml"
         img1=cv.imread(str(random_img_1))
         img2=cv.imread(str(random_img_2))
         if img1 is not None and img2 is not None:
@@ -22,6 +25,44 @@ def visual():
             cv.imshow("thermal image", re_img2)
             cv.waitKey(0)
             cv.destroyAllWindows()
+            XML_Parsing(anno_path)
     else :
         print("No images found.")
+def XML_Parsing(anno_path):
+    tree=ET.parse(anno_path)
+    root=tree.getroot()
+    objects=root.findall("object")
+    for obj in objects:
+        name=obj.findtext("name")
+        bbx=obj.find("bndbox")
+
+        if bbx is None:
+             continue
+        xmin_text=bbx.findtext("xmin")
+        xmax_text=bbx.findtext("xmax")
+        ymin_text=bbx.findtext("ymin")
+        ymax_text=bbx.findtext("ymax")
+        if any(value is None for value in (xmin_text, xmax_text, ymin_text, ymax_text)):
+            continue
+        # The guard above confirms all values exist; bind non-optional values
+        # so static type checkers can verify the conversions.
+        assert xmin_text is not None
+        assert xmax_text is not None
+        assert ymin_text is not None
+        assert ymax_text is not None
+        xmin=int(xmin_text)
+        xmax=int(xmax_text)
+        ymin=int(ymin_text)
+        ymax=int(ymax_text)
+        print(name,xmin,xmax,ymin,ymax)
+
 visual()
+
+"""
+1. Get all <object> elements using root.findall("object").
+2. Iterate through the objects.
+3. Extract the object's name.
+4. Find its <bndbox> element.
+5. Extract xmin, ymin, xmax, ymax.
+6. Convert the coordinates from strings to integers.
+7. Print the results."""
