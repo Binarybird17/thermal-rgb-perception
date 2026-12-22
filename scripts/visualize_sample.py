@@ -10,29 +10,39 @@ def visual():
     path_infra=DATASET/"infrared"/"train"
     path_anno=DATASET/"Annotations"
     image_path_1=[p for p in path_rgb.glob("*.jpg")]
-
     if image_path_1:
         random_img_1=rnd.choice(image_path_1)
         filename=random_img_1.name
         random_img_2= path_infra/filename
+        if not random_img_2.exists():
+            print("image not found!")
+            return
         anno_path=path_anno/f"{random_img_1.stem}.xml"
+        if not anno_path.exists():
+            print("file does not exist!")
+            return
         img1=cv.imread(str(random_img_1))
         img2=cv.imread(str(random_img_2))
         if img1 is not None and img2 is not None:
             h,w=img1.shape[:2]
             re_img1=cv.resize(img1,(640,480))
             re_img2=cv.resize(img2,(640,480))   
-            cv.imshow("RGB image", re_img1)
-            cv.imshow("thermal image", re_img2)
+            boxes=XML_Parsing(anno_path,h,w)
+            for tl,br,color in boxes:
+                cv.rectangle(re_img1,tl,br,color,2)
+                cv.rectangle(re_img2,tl,br,color,2)
+            
+            cv.imshow("RGB image",re_img1)
+            cv.imshow("Thermal image",re_img2)
             cv.waitKey(0)
             cv.destroyAllWindows()
-            XML_Parsing(anno_path,h,w,re_img1,re_img2)
     else :
         print("No images found.")
-def XML_Parsing(anno_path,h,w,re_img1,re_img2):
+def XML_Parsing(anno_path,h,w):
     tree=ET.parse(anno_path)
     root=tree.getroot()
     objects=root.findall("object")
+    boxes=[]
     for obj in objects:
         name=obj.findtext("name")
         bbx=obj.find("bndbox")
@@ -54,22 +64,20 @@ def XML_Parsing(anno_path,h,w,re_img1,re_img2):
         ymin=int(ymin_text)
         ymax=int(ymax_text)
         print(name,xmin,xmax,ymin,ymax)
-        bounding_box(xmin,ymin,xmax,ymax,h,w,re_img1,re_img2)
+        boxes.append(bounding_box(xmin,ymin,xmax,ymax,h,w))
+    return boxes
 
-def bounding_box(xmin,ymin,xmax,ymax,h,w,re_img1,re_img2):
-    Sx=640/h
-    Sy=480/w
-    xmin=xmin*Sx
-    xmax=xmax*Sx
-    ymin=ymin*Sy
-    ymax=ymax*Sy
-    tl=(xmin,ymax)
-    br=(xmax,ymin)
+def bounding_box(xmin,ymin,xmax,ymax,h,w):
+    Sx=640/w
+    Sy=480/h
+    xmin=int(round(xmin*Sx))
+    xmax=int(round(xmax*Sx))
+    ymin=int(round(ymin*Sy))
+    ymax=int(round(ymax*Sy))
+    tl=(xmin,ymin)
+    br=(xmax,ymax)
     color=(0,255,0)
-    cv.rectangle(re_img1,tl,br,color)
-    cv.imshow("bounding box",re_img1)
-    cv.waitKey(0)
-    cv.destroyAllWindows()
+    return tl,br,color
 
 visual()
 
