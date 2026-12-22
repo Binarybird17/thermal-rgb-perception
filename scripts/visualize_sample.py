@@ -25,8 +25,8 @@ def visual():
         img2=cv.imread(str(random_img_2))
         if img1 is not None and img2 is not None:
             h,w=img1.shape[:2]
-            re_img1=cv.resize(img1,(640,480))
-            re_img2=cv.resize(img2,(640,480))   
+            re_img1=cv.resize(img1,(640,512))
+            re_img2=cv.resize(img2,(640,512))   
             boxes=XML_Parsing(anno_path,h,w)
             for tl,br,color in boxes:
                 cv.rectangle(re_img1,tl,br,color,2)
@@ -69,7 +69,7 @@ def XML_Parsing(anno_path,h,w):
 
 def bounding_box(xmin,ymin,xmax,ymax,h,w):
     Sx=640/w
-    Sy=480/h
+    Sy=512/h
     xmin=int(round(xmin*Sx))
     xmax=int(round(xmax*Sx))
     ymin=int(round(ymin*Sy))
